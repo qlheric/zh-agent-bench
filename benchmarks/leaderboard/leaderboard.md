@@ -7,6 +7,7 @@
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | llm-agent-deepseek-chat | 24/24 = 100.00% | 24/120 = 20.00% | 0.5108 | 0.7299 | 1.0000 | 12/16 = 75.00% | 16/16 | 12/16 | 160 | 2｜B 2 |
 | llm-agent-gpt-6-astra | 24/24 = 100.00% | 73/120 = 60.83% | 0.7744 | 0.6296 | 1.0000 | 12/16 = 75.00% | 15/16 | 12/16 | 160 | 10｜B 9，C 1 |
+| llm-agent-qwen-plus | 7/24 = 29.17% | 26/120 = 21.67% | 0.3881 | 0.9898 | 1.0000 | 8/16 = 50.00% | 16/16 | 8/16 | 160 | 13｜B 13 |
 
 ## 样本来源
 
@@ -18,6 +19,9 @@
 | llm-agent-gpt-6-astra | A | `benchmarks/office/heldout/llm-agent-gpt-6-astra/records.jsonl` | 24 |
 | llm-agent-gpt-6-astra | B | `benchmarks/qa/dev/llm-agent-gpt-6-astra/records.jsonl` | 120 |
 | llm-agent-gpt-6-astra | C | `benchmarks/orchestration/dev/llm-agent-gpt-6-astra/records.jsonl` | 16 |
+| llm-agent-qwen-plus | A | `benchmarks/office/heldout/llm-agent-qwen-plus/records.jsonl` | 24 |
+| llm-agent-qwen-plus | B | `benchmarks/qa/dev/llm-agent-qwen-plus/records.jsonl` | 120 |
+| llm-agent-qwen-plus | C | `benchmarks/orchestration/dev/llm-agent-qwen-plus/records.jsonl` | 16 |
 
 ## 旧布局产物（未纳入榜单）
 

@@ -1,5 +1,7 @@
 # zh-agent-bench
 
+[![CI](https://github.com/qlheric/zh-agent-bench/actions/workflows/ci.yml/badge.svg)](https://github.com/qlheric/zh-agent-bench/actions/workflows/ci.yml)
+
 **中文 agent 工具调用基准** —— 三个场景，一套客观判分口径，clone 即跑。
 
 被测对象是 agent，不是 benchmark：题目由程序生成（标准答案确定），
@@ -94,12 +96,16 @@ uv run pytest -q
 
 真数字见 [`benchmarks/leaderboard/leaderboard.md`](benchmarks/leaderboard/leaderboard.md)（唯一真相源，由上面最后一条命令生成）。
 
-| agent | A 场景 | B 场景 | B G | B F | B T | C 场景 | 样本数 | 降级/失败 |
+| agent | A 场景 | B 场景 | B G | B F | B T | C 场景（delta / reply） | 样本数 | 降级/失败 |
 |---|---|---|---|---|---|---|---|---|
-| `llm-agent-deepseek-chat` | 24/24 = 100.00% | 24/120 = 20.00% | 0.5108 | 0.7299 | 1.0000 | 12/16 = 75.00% | 160 | 2（B 2 条 agent 失败） |
-| `llm-agent-gpt-6-astra` | 24/24 = 100.00% | 73/120 = 60.83% | 0.7744 | 0.6296 | 1.0000 | 12/16 = 75.00% | 160 | 10（B 9，C 1） |
+| `llm-agent-deepseek-chat` | 24/24 = 100.00% | 24/120 = 20.00% | 0.5108 | 0.7299 | 1.0000 | 12/16 = 75.00%（16/16 · 12/16） | 160 | 2（B 2） |
+| `llm-agent-gpt-6-astra` | 24/24 = 100.00% | 73/120 = 60.83% | 0.7744 | 0.6296 | 1.0000 | 12/16 = 75.00%（15/16 · 12/16） | 160 | 10（B 9，C 1） |
+| `llm-agent-qwen-plus` | 7/24 = 29.17% | 26/120 = 21.67% | 0.3881 | 0.9898 | 1.0000 | 8/16 = 50.00%（16/16 · 8/16） | 160 | 13（B 13） |
 
-**B 场景是两模型差距最大的地方**：deepseek-chat **20%** vs gpt-6-astra **60.83%**（3 倍）；A（100%）和 C（75%）两者一致。差别全在「肯不肯说『库里没有这条』」——这正是 B 场景要测的能力。
+**三模型实测揭示三类典型生产盲区**：
+1. **B 场景拒答仍是最大分水岭**：`deepseek-chat`（20.00%）与 `qwen-plus`（21.67%）在「不可回答」子类上均 **0/30 全灭**（`qwen-plus` 在「证据不足」亦 0/30，而单跳 56.7%、多跳 30.0%、忠实度 F 高达 0.990），`gpt-6-astra` 达 60.83%（约 3 倍差距）；
+2. **A 场景暴露输出契约漂移**：`qwen-plus` 在 `stats` 6 题全部算对了精确小数，却擅自输出 `任务类别：stats\nnumber：…` 前缀触发严格契约拒收；
+3. **C 场景印证两段判分价值**：`qwen-plus` 沙箱状态 `delta_ok` 拿下 **16/16（100% 躲过陷阱）**，但 `reply_ok` 仅 8/16 致综合 50.00% —— 若无状态/回复解耦，极易误判为工具调用失败。
 
 > **产物自带署名**：布局是 `benchmarks/<场景>/<档>/<agent>/records.jsonl`，
 > `records.jsonl` 每行带 `agent`/`judge` 字段。两个 agent 跑同一档不会互相覆盖，榜单**一 agent 一行**；
