@@ -488,23 +488,31 @@ def test_network_error_returns_sentinel_and_agent_gives_none(monkeypatch):
 
 
 def test_http_error_returns_sentinel(monkeypatch):
-    """HTTP 非 2xx → 哨兵，带状态码。"""
+    """HTTP 非 2xx → 哨兵，带状态码，且底层响应流必须被显式关闭（不靠 GC 析构兜底）。"""
     import io
     import urllib.error
 
+    body_fp = io.BytesIO(b'{"error": "invalid key"}')
+    raised: list[urllib.error.HTTPError] = []
+
     def boom(request, timeout=None):
-        raise urllib.error.HTTPError(
+        err = urllib.error.HTTPError(
             url="https://api.deepseek.com/v1/chat/completions",
             code=401,
             msg="Unauthorized",
             hdrs=None,
-            fp=io.BytesIO(b'{"error": "invalid key"}'),
+            fp=body_fp,
         )
+        raised.append(err)
+        raise err
 
     monkeypatch.setattr(llm_client.urllib.request, "urlopen", boom)
     response = llm_client.chat([{"role": "user", "content": "hi"}], api_key="wrong")
     assert response["error"]["code"] == "llm_http_error"
     assert "401" in response["error"]["message"]
+    # 故意仍持有 err 引用防止 GC 触发 __del__，验证 chat() 确实显式调用了 close()。
+    assert body_fp.closed is True
+    assert raised[0]._closer.close_called is True
 
 
 def test_non_json_response_returns_sentinel(monkeypatch):

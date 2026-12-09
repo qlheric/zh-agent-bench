@@ -105,7 +105,12 @@ def chat(
             raw = response.read().decode("utf-8")
     except urllib.error.HTTPError as exc:
         # HTTPError 是 URLError 的子类，必须先接它；body 里常有服务端的具体理由。
-        detail = exc.read().decode("utf-8", "replace")[:300]
+        # HTTPError 底层持有响应流（addinfourl/_TemporaryFileWrapper），读完必须显式 close，
+        # 否则会泄漏句柄并在 Python 3.14+ 析构时触发 ResourceWarning / PytestUnraisableExceptionWarning。
+        try:
+            detail = exc.read().decode("utf-8", "replace")[:300]
+        finally:
+            exc.close()
         return make_error("llm_http_error", f"HTTP {exc.code} @ {_host_only(url)}: {detail}")
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         # 网络层异常（含 socket.timeout、ConnectionReset）—— 一律降级成哨兵。
